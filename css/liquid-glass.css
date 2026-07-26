@@ -1,0 +1,714 @@
+/* Liquid Glass — refractive lens chrome (WinLiqGlass WebGL) + thin CSS specular.
+   Full app windows are tinted glass; UI/text render as overlay on top. */
+
+.liquid-glass {
+  position: relative;
+  /* Clear glass wash — let WinLiqGlass canvas carry refraction */
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0.5px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 10px 32px rgba(0, 0, 0, 0.28);
+  transition:
+    background 0.28s var(--ease-out),
+    border-color 0.28s var(--ease-out),
+    box-shadow 0.28s var(--ease-out),
+    opacity 0.28s var(--ease-out);
+}
+
+.liquid-glass::before {
+  content: none;
+  display: none;
+}
+
+/* When WebGL liquid glass is live — punch chrome through to the lens canvas */
+html.gg-liq-live .dock.liquid-glass,
+html.gg-liq-live .spotlight-panel.liquid-glass,
+html.gg-liq-live .spotlight-folder.liquid-glass,
+html.gg-liq-live .spot-action.liquid-glass,
+html.gg-liq-live .dropdown-menu.liquid-glass,
+html.gg-liq-live .wifi-menu.liquid-glass,
+html.gg-liq-live .app-menu-panel,
+html.gg-liq-live .gg-toast.liquid-glass,
+html.gg-liq-live .toast.liquid-glass,
+html.gg-liq-live .siri-chip.liquid-glass,
+html.gg-liq-live .siri-reply.liquid-glass,
+html.gg-liq-live .desktop-widget,
+html.gg-liq-live .gg-widget {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  /* No ring / inset highlight — lens carries the edge */
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+html.gg-liq-live .dock.liquid-glass::before,
+html.gg-liq-live .spotlight-panel.liquid-glass::before {
+  display: none;
+}
+
+/* Fallback when WebGL unavailable — still refractive, not milky */
+html:not(.gg-liq-live) .liquid-glass {
+  background:
+    linear-gradient(
+      165deg,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0.06) 40%,
+      rgba(255, 255, 255, 0.04) 100%
+    ),
+    rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(28px) saturate(200%) brightness(1.06);
+  -webkit-backdrop-filter: blur(28px) saturate(200%) brightness(1.06);
+}
+
+/* Window — transparent frame; glass fills entire chrome via WinLiqGlass */
+.window {
+  position: absolute;
+  min-width: 420px;
+  min-height: 280px;
+  border-radius: var(--window-radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0.5px solid rgba(255, 255, 255, 0.35);
+  box-shadow: var(--shadow-window);
+  transform-origin: center bottom;
+  animation: window-open 0.38s var(--ease-out);
+  z-index: 10;
+  will-change: transform, opacity;
+}
+
+.window.active {
+  box-shadow: var(--shadow-active);
+}
+
+.window.minimized {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.2) translateY(120%);
+}
+
+.window.maximized {
+  top: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0;
+  z-index: 160 !important;
+}
+
+.window.maximized .window-body,
+.window.maximized .window-toolbar {
+  border-radius: 0;
+}
+
+.window-toolbar {
+  height: 52px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  border-radius: var(--window-radius) var(--window-radius) 0 0;
+  /* Clear glass titlebar — refraction via WinLiqGlass strip underneath */
+  background: rgba(255, 255, 255, 0.1);
+  border-bottom: 0.5px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.45);
+}
+
+html.gg-liq-live .window-toolbar {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html:not(.gg-liq-live) .window-toolbar {
+  backdrop-filter: blur(32px) saturate(180%) brightness(1.05);
+  -webkit-backdrop-filter: blur(32px) saturate(180%) brightness(1.05);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="light"] .window-toolbar {
+  background: rgba(255, 255, 255, 0.22);
+  border-bottom-color: rgba(0, 0, 0, 0.08);
+  color: #1d1d1f;
+}
+
+.traffic-lights {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 8px;
+  flex-shrink: 0;
+}
+
+.traffic {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 0.5px solid rgba(0, 0, 0, 0.12);
+  cursor: default;
+}
+.traffic.close { background: #ff5f57; }
+.traffic.min { background: #febc2e; }
+.traffic.max { background: #28c840; }
+
+.window-title {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  pointer-events: none;
+}
+
+/* Content plane — opaque by default; punched clear when live glass is on */
+.window-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+  background: #1c1c1e;
+  border-radius: 0 0 calc(var(--window-radius) - 1px) calc(var(--window-radius) - 1px);
+}
+
+html[data-theme="light"] .window-body {
+  background: #f5f5f7;
+}
+
+.window-sidebar {
+  width: var(--sidebar-width);
+  flex-shrink: 0;
+  padding: 10px 8px;
+  background: rgba(246, 248, 252, 0.55);
+  border-right: 0.5px solid rgba(0, 0, 0, 0.08);
+  overflow-y: auto;
+  border-radius: 0 0 0 calc(var(--window-radius) - 1px);
+}
+
+html.gg-liq-live .window-sidebar {
+  background: rgba(246, 248, 252, 0.72);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html:not(.gg-liq-live) .window-sidebar {
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+}
+
+html[data-theme="dark"] .window-sidebar {
+  background: rgba(28, 32, 40, 0.72);
+  border-right-color: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-section {
+  margin-bottom: 14px;
+}
+
+.sidebar-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  padding: 4px 10px 6px;
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+  text-align: left;
+}
+
+.sidebar-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-item.active {
+  background: var(--accent);
+  color: #fff;
+}
+
+.window-content {
+  flex: 1;
+  overflow: auto;
+  background: #1c1c1e;
+  border-radius: 0 0 calc(var(--window-radius) - 1px) 0;
+}
+
+html[data-theme="light"] .window-content {
+  background: #f5f5f7;
+}
+
+.resize-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+  z-index: 5;
+}
+
+/* Overlay menus — clear glass, not frosted milk */
+.dropdown-menu,
+.app-menu-panel,
+.gg-menu,
+.wifi-menu,
+.siri-chip,
+.siri-reply,
+.toast.liquid-glass,
+.gg-toast.liquid-glass {
+  background: rgba(255, 255, 255, 0.1) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.4) !important;
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.5),
+    0 14px 40px rgba(0, 0, 0, 0.32) !important;
+}
+
+html:not(.gg-liq-live) .dropdown-menu,
+html:not(.gg-liq-live) .app-menu-panel,
+html:not(.gg-liq-live) .wifi-menu,
+html:not(.gg-liq-live) .gg-toast.liquid-glass {
+  backdrop-filter: blur(28px) saturate(180%) brightness(1.05) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) brightness(1.05) !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* —— Settings-driven shell effects —— */
+
+/* Reduce Transparency: kill WebGL lens, show real wallpaper + opaque chrome */
+html.gg-reduce-transparency #glass-canvas {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+html.gg-reduce-transparency.gg-liq-live .wallpaper {
+  opacity: 1 !important;
+}
+html.gg-reduce-transparency.gg-liq-live .dock.liquid-glass,
+html.gg-reduce-transparency.gg-liq-live .spotlight-panel.liquid-glass,
+html.gg-reduce-transparency.gg-liq-live .spotlight-folder.liquid-glass,
+html.gg-reduce-transparency.gg-liq-live .control-center.liquid-glass,
+html.gg-reduce-transparency.gg-liq-live .dropdown-menu.liquid-glass,
+html.gg-reduce-transparency.gg-liq-live .wifi-menu.liquid-glass,
+html.gg-reduce-transparency.gg-liq-live .app-menu-panel,
+html.gg-reduce-transparency.gg-liq-live .gg-toast.liquid-glass,
+html.gg-reduce-transparency.gg-liq-live .toast.liquid-glass,
+html.gg-reduce-transparency.gg-liq-live .desktop-widget,
+html.gg-reduce-transparency.gg-liq-live .gg-widget,
+html.gg-reduce-transparency.gg-liq-live .window-toolbar {
+  background: rgba(38, 44, 54, 0.92) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-theme="light"].gg-reduce-transparency.gg-liq-live .dock.liquid-glass,
+html[data-theme="light"].gg-reduce-transparency.gg-liq-live .spotlight-panel.liquid-glass,
+html[data-theme="light"].gg-reduce-transparency.gg-liq-live .control-center.liquid-glass,
+html[data-theme="light"].gg-reduce-transparency.gg-liq-live .dropdown-menu.liquid-glass,
+html[data-theme="light"].gg-reduce-transparency.gg-liq-live .wifi-menu.liquid-glass,
+html[data-theme="light"].gg-reduce-transparency.gg-liq-live .window-toolbar {
+  background: rgba(246, 246, 248, 0.94) !important;
+}
+
+/* Light appearance — make the flip unmistakable */
+html[data-theme="light"] .menubar {
+  color: #1d1d1f;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.12)) !important;
+}
+html[data-theme="light"] .wallpaper-photo {
+  mix-blend-mode: normal;
+  opacity: 1;
+  filter: saturate(1.05) brightness(1.06);
+}
+html[data-theme="dark"] .wallpaper-photo {
+  mix-blend-mode: soft-light;
+  opacity: 0.88;
+}
+
+/* Wallpaper tinting */
+html.gg-wallpaper-tint .window-body,
+html.gg-wallpaper-tint .window-content {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 10%, transparent),
+    transparent 48%
+  );
+}
+
+/* Wi-Fi off */
+html.gg-wifi-off #wifi-btn,
+#wifi-btn.off {
+  opacity: 0.38;
+  filter: grayscale(1);
+}
+html.gg-wifi-off #wifi-btn svg {
+  opacity: 0.7;
+}
+
+/* Notifications off — kill every toast surface */
+html.gg-notifications-off .gg-toast-stack,
+html.gg-notifications-off .gg-toast,
+html.gg-notifications-off .toast,
+html.gg-notifications-off .notif,
+html.gg-notifications-off #notification-center,
+html.gg-notifications-off .notification-center {
+  display: none !important;
+}
+
+/* Hide desktop icons */
+html.gg-hide-desktop-items .desk-icons,
+html.gg-hide-desktop-items #desk-icons,
+html.gg-hide-desktop-items .desktop-icons {
+  display: none !important;
+}
+
+/* Dock size from settings */
+.dock-item {
+  width: var(--dock-icon, 48px);
+  height: var(--dock-icon, 48px);
+}
+.dock-item img,
+.dock-item .dock-fallback {
+  width: calc(var(--dock-icon, 48px) - 4px);
+  height: calc(var(--dock-icon, 48px) - 4px);
+}
+.dock {
+  padding: var(--dock-pad, 6px) calc(var(--dock-pad, 6px) + 4px) calc(var(--dock-pad, 6px) + 2px);
+}
+
+/* Dock position: left / right */
+.dock-wrap.dock-pos-left {
+  left: 0;
+  right: auto;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--dock-icon, 48px) + 28px);
+  padding: 0 0 0 6px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+.dock-wrap.dock-pos-left .dock {
+  flex-direction: column;
+  align-items: center;
+}
+.dock-wrap.dock-pos-left.autohide-enabled:not(.revealed) {
+  transform: translateX(calc(-100% + 4px));
+}
+.dock-wrap.dock-pos-right {
+  left: auto;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--dock-icon, 48px) + 28px);
+  padding: 0 6px 0 0;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+.dock-wrap.dock-pos-right .dock {
+  flex-direction: column;
+  align-items: center;
+}
+.dock-wrap.dock-pos-right.autohide-enabled:not(.revealed) {
+  transform: translateX(calc(100% - 4px));
+}
+html.gg-dock-left .dock-hotzone,
+html.gg-dock-right .dock-hotzone {
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  height: auto;
+  left: 0;
+  right: auto;
+}
+html.gg-dock-right .dock-hotzone {
+  left: auto;
+  right: 0;
+}
+
+/* Sidebar icon scale */
+html[data-sidebar-icon-size="small"] .gg-finder-sidebar .si,
+html[data-sidebar-icon-size="small"] .window-sidebar .si {
+  transform: scale(var(--sidebar-icon-scale, 0.85));
+}
+html[data-sidebar-icon-size="large"] .gg-finder-sidebar .si,
+html[data-sidebar-icon-size="large"] .window-sidebar .si {
+  transform: scale(var(--sidebar-icon-scale, 1.2));
+}
+
+/* Folder / selection accents */
+.gg-finder .folder-icon,
+.desk-icon[data-kind="folder"] img {
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--folder-color, #0a84ff) 35%, transparent));
+}
+::selection {
+  background: var(--selection-fill, rgba(10, 132, 255, 0.28));
+}
+
+/* Icon & widget style */
+html[data-icon-style="dark"] .gg-widget,
+html[data-icon-style="dark"] .desktop-widget {
+  background: rgba(20, 90, 200, 0.18) !important;
+  color: #f5f5f7;
+}
+html[data-icon-style="clear"] .gg-widget,
+html[data-icon-style="clear"] .desktop-widget {
+  background: rgba(10, 132, 255, 0.08) !important;
+}
+html[data-icon-style="tinted"] .gg-widget,
+html[data-icon-style="tinted"] .desktop-widget {
+  background: color-mix(in srgb, var(--accent) 32%, transparent) !important;
+}
+
+/* —— Liquid Glass materials (GUI audit): milky chrome + wallpaper bleed —— */
+:root {
+  --gg-body-rgb: 236, 238, 242;
+  --gg-body-a: 0.38;
+  --liq-tint-rgb: 10, 132, 255;
+  --liq-tint-a: 0.12;
+}
+html[data-theme="light"] {
+  --gg-body-rgb: 242, 244, 247;
+  --liq-tint-rgb: 0, 122, 255;
+  --liq-tint-a: 0.1;
+}
+
+/*
+ * Per-app body tint base (WebGL shape + CSS wash).
+ * Split-pane / light apps → cool off-white (wallpaper bleeds through chrome).
+ * Dark utilities → charcoal/navy. Weather → sky blue (content-driven).
+ * Brand accents are NOT window materials.
+ */
+.window[data-app-id="safari"] { --gg-body-rgb: 236, 238, 242; }
+.window[data-app-id="preview"] { --gg-body-rgb: 236, 238, 242; }
+.window[data-app-id="settings"] { --gg-body-rgb: 228, 230, 235; }
+.window[data-app-id="stocks"] { --gg-body-rgb: 236, 240, 244; }
+.window[data-app-id="weather"] { --gg-body-rgb: 30, 130, 220; }
+.window[data-app-id="music"] { --gg-body-rgb: 238, 240, 244; }
+.window[data-app-id="tv"] { --gg-body-rgb: 22, 28, 58; }
+.window[data-app-id="photos"] { --gg-body-rgb: 242, 242, 247; }
+.window[data-app-id="notes"] { --gg-body-rgb: 244, 244, 246; }
+.window[data-app-id="mail"] { --gg-body-rgb: 234, 238, 243; }
+.window[data-app-id="messages"] { --gg-body-rgb: 236, 238, 242; }
+.window[data-app-id="calendar"] { --gg-body-rgb: 246, 246, 248; }
+.window[data-app-id="reminders"] { --gg-body-rgb: 238, 240, 244; }
+.window[data-app-id="contacts"] { --gg-body-rgb: 248, 236, 228; }
+.window[data-app-id="finder"] { --gg-body-rgb: 246, 246, 248; }
+html[data-theme="light"] .window[data-app-id="finder"] { --gg-body-rgb: 246, 246, 248; }
+.window[data-app-id="freeform"] { --gg-body-rgb: 246, 242, 236; }
+.window[data-app-id="keynote"] { --gg-body-rgb: 236, 242, 248; }
+.window[data-app-id="numbers"] { --gg-body-rgb: 236, 242, 240; }
+.window[data-app-id="pages"] { --gg-body-rgb: 236, 244, 246; }
+.window[data-app-id="appstore"] { --gg-body-rgb: 238, 240, 244; }
+.window[data-app-id="podcasts"] { --gg-body-rgb: 238, 240, 244; }
+.window[data-app-id="facetime"] { --gg-body-rgb: 230, 240, 244; }
+.window[data-app-id="textedit"] { --gg-body-rgb: 240, 240, 242; }
+.window[data-app-id="clock"] { --gg-body-rgb: 28, 28, 32; }
+.window[data-app-id="activity"] { --gg-body-rgb: 255, 255, 255; }
+.window[data-app-id="siri"] { --gg-body-rgb: 200, 160, 220; }
+.window[data-app-id="terminal"] { --gg-body-rgb: 28, 28, 30; }
+.window[data-app-id="calculator"] { --gg-body-rgb: 42, 45, 50; }
+.window[data-app-id="maps"] { --gg-body-rgb: 200, 230, 235; }
+.window[data-app-id="cad"] { --gg-body-rgb: 70, 140, 200; }
+.window[data-app-id="launchpad"] { --gg-body-rgb: 90, 140, 255; }
+
+/*
+ * Live WebGL glass: punch chrome shells clear so the tinted lens shows.
+ * Content canvases stay opaque via css/apps/glass-canvases.css — do NOT
+ * force readable panes transparent here.
+ */
+html.gg-liq-live .window:not([data-opaque-body]) {
+  background: transparent !important;
+}
+
+html.gg-liq-live .window:not([data-opaque-body]) .window-toolbar {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+  position: relative;
+  z-index: 3;
+}
+
+html[data-theme="light"].gg-liq-live .window:not([data-opaque-body]) .window-toolbar {
+  border-bottom-color: rgba(0, 0, 0, 0.06);
+  color: #1d1d1f;
+}
+
+html.gg-liq-live .window:not([data-opaque-body]) .window-body,
+html.gg-liq-live .window:not([data-opaque-body]) .window-content,
+html.gg-liq-live .window:not([data-opaque-body]) .window-sidebar {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Overlay stack — UI/text sit above the glass plane */
+html.gg-liq-live .window:not([data-opaque-body]) .window-body {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Punch flex shells / chrome roots only (not content canvases) */
+html.gg-liq-live .window:not([data-opaque-body]) .window-body > *,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-finder,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-finder-body,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-finder-main,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-finder-sidebar,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-finder-chrome,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-safari-root,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ss,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ss-root,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ss-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-nt,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-nt-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-nt-list,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ml,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ml-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-mail,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-mail-app,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-mail-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-msg,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-msg-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-msg-list,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-mswc,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-cal,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-cal-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-rem,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-rem-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ct,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ct-groups,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ct-list,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ct-main,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-mu,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-mu-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-pd,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-pd-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ph,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ph-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-stocks-app,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-stocks-sidebar,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-stk,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-app,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-suite,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ff,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-kn,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-num,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-pg,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-as,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-as-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-clk,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ft,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-te,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-siri,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ss-bar {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+html.gg-liq-live .window:not([data-opaque-body]) .gg-finder {
+  --finder-content-bg: #ffffff;
+  --finder-chrome-bg: transparent;
+}
+
+html.gg-liq-live .window:not([data-opaque-body]) .gg-finder-chrome,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-finder .gg-toolbar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ss {
+  --ss-bg: transparent;
+}
+
+html.gg-liq-live .window:not([data-opaque-body]) .gg-mu {
+  --mu-side: transparent;
+}
+
+/* Soft sidebar wash — vibrancy over glass lens */
+html.gg-liq-live .window:not([data-opaque-body]) .window-sidebar,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-finder-sidebar,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ss-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-mu-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-nt-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-ml-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-mail-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-msg-side,
+html.gg-liq-live .window:not([data-opaque-body]) .gg-stocks-sidebar {
+  background: rgba(var(--gg-body-rgb), 0.14) !important;
+  border-right-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="light"].gg-liq-live .window:not([data-opaque-body]) .window-sidebar,
+html[data-theme="light"].gg-liq-live .window:not([data-opaque-body]) .gg-finder-sidebar,
+html[data-theme="light"].gg-liq-live .window:not([data-opaque-body]) .gg-ss-side,
+html[data-theme="light"].gg-liq-live .window:not([data-opaque-body]) .gg-mu-side,
+html[data-theme="light"].gg-liq-live .window:not([data-opaque-body]) .gg-nt-side,
+html[data-theme="light"].gg-liq-live .window:not([data-opaque-body]) .gg-ml-side,
+html[data-theme="light"].gg-liq-live .window:not([data-opaque-body]) .gg-stocks-sidebar {
+  background: rgba(var(--gg-body-rgb), 0.2) !important;
+  border-right-color: rgba(0, 0, 0, 0.06);
+}
+
+/* Weather tiles only — content-driven sky frost (not milky white cards) */
+html.gg-liq-live .window[data-app-id="weather"] .gg-weather-card,
+html.gg-liq-live .window[data-app-id="weather"] .gg-panel-card {
+  background-color: rgba(20, 90, 170, 0.34) !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+/* Finder: opaque file plane, glass chrome only */
+html.gg-liq-live .window[data-app-id="finder"] .gg-finder-content,
+html.gg-liq-live .window[data-app-id="finder"] .gg-finder-stage,
+html.gg-liq-live .window[data-app-id="finder"] .gg-finder-preview {
+  background: var(--finder-content-bg, #ffffff) !important;
+}
+html[data-theme="light"].gg-liq-live .window[data-app-id="finder"] .gg-finder-content,
+html[data-theme="light"].gg-liq-live .window[data-app-id="finder"] .gg-finder-stage,
+html[data-theme="light"].gg-liq-live .window[data-app-id="finder"] .gg-finder-preview {
+  background: #ffffff !important;
+}
+html.gg-liq-live .window[data-app-id="finder"] .gg-finder-sidebar,
+html.gg-liq-live .window[data-app-id="finder"] .gg-finder-chrome,
+html.gg-liq-live .window[data-app-id="finder"] .gg-finder-tabs {
+  background: rgba(246, 246, 248, 0.22) !important;
+}
+html[data-theme="light"].gg-liq-live .window[data-app-id="finder"] .gg-finder-sidebar,
+html[data-theme="light"].gg-liq-live .window[data-app-id="finder"] .gg-finder-chrome {
+  background: rgba(246, 246, 248, 0.55) !important;
+}
+
+/* Fallback when WebGL glass is off — full-window CSS tinted blur */
+html:not(.gg-liq-live) .window:not([data-opaque-body]) {
+  background: rgba(var(--gg-body-rgb), var(--gg-body-a)) !important;
+  backdrop-filter: blur(36px) saturate(170%);
+  -webkit-backdrop-filter: blur(36px) saturate(170%);
+}
+html:not(.gg-liq-live) .window:not([data-opaque-body]) .window-toolbar,
+html:not(.gg-liq-live) .window:not([data-opaque-body]) .window-body,
+html:not(.gg-liq-live) .window:not([data-opaque-body]) .window-content,
+html:not(.gg-liq-live) .window:not([data-opaque-body]) .window-body > [class^="gg-"]:first-child {
+  background: transparent !important;
+}

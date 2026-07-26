@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Design references — hundreds of MB of source screenshots and Figma exports.
+# Nothing here is loaded at runtime.
+refs/
+assets/refs/
+
+# A stale duplicate of the whole project plus the winliqglass research folder.
+golden-gate-workspace/
+
+# Local scratch
+.DS_Store
+Thumbs.db
+*.log
+shots/

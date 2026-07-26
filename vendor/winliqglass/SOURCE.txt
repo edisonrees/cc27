@@ -1,0 +1,5 @@
+# Source pin for Liquid Glass optics
+# MUST use: edisonrees/winliqglass @ main c8b4068
+# MUST NOT use: claude/liquid-glass-ui-golden-gate-76emwl (Claude Opus 5 co-authored — rejected by owner)
+commit=c8b4068f620591a8c1e1c77ac160fe6c40fceb79
+branch=main

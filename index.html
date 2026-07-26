@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>macOS 27 Golden Gate</title>
+  <meta name="description" content="A refined Liquid Glass desktop experience inspired by macOS 27 Golden Gate." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/design-system.css" />
+  <link rel="stylesheet" href="css/liquid-glass.css?v=liq-glass-1" />
+  <link rel="stylesheet" href="css/scrollbars.css" />
+  <link rel="stylesheet" href="css/boot.css" />
+  <link rel="stylesheet" href="css/desktop.css" />
+  <link rel="stylesheet" href="css/widgets.css?v=liq-glass-1" />
+  <link rel="stylesheet" href="css/apps.css" />
+  <link rel="stylesheet" href="css/apps/finder.css?v=2" />
+  <link rel="stylesheet" href="css/apps/shell-polish.css?v=3" />
+  <link rel="stylesheet" href="css/apps/finder-safari-notes-settings.css" />
+  <link rel="stylesheet" href="css/apps/glass-canvases.css?v=liq-glass-1" />
+  <link rel="stylesheet" href="css/apps/realism.css?v=2" />
+  <link rel="stylesheet" href="css/apps/macos-reference.css?v=5" />
+  <link rel="stylesheet" href="css/cad.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/apps/winliqglass-exact.css?v=4" />
+  <link rel="stylesheet" href="css/polish-27.css?v=2" />
+  <link rel="stylesheet" href="css/matte.css?v=1" />
+  <link rel="stylesheet" href="css/switch.css?v=1" />
+  <link rel="stylesheet" href="css/control-center.css?v=1" />
+  <link rel="icon" href="assets/icons/apple.svg" type="image/svg+xml" />
+</head>
+<body>
+  <!-- Boot -->
+  <div id="boot-screen" class="boot-screen" aria-live="polite">
+    <div class="boot-inner">
+      <svg class="boot-apple" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="currentColor" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/>
+      </svg>
+      <div class="boot-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="boot-progress-bar" id="boot-bar"></div>
+      </div>
+      <p class="boot-caption">Golden Gate</p>
+    </div>
+  </div>
+
+  <!-- Login — Sonoma lock: clock top, clear center (wallpaper = brand), login bottom -->
+  <div id="login-screen" class="login-screen hidden" aria-hidden="true" inert>
+    <div class="login-wallpaper" aria-hidden="true">
+      <img class="login-wallpaper-photo" src="assets/wallpapers/gg-light.jpg" alt="" />
+      <div class="login-wallpaper-veil"></div>
+    </div>
+    <div class="login-status" aria-hidden="true">
+      <span class="login-status-item" title="Input">U.S.</span>
+      <span class="login-status-item login-status-battery" title="Battery" aria-label="Battery">
+        <svg viewBox="0 0 24 12" width="22" height="11"><rect x="0.5" y="1.5" width="18" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2" y="3" width="13" height="6" rx="1" fill="currentColor"/><rect x="19.5" y="4" width="2" height="4" rx="0.6" fill="currentColor"/></svg>
+      </span>
+      <span class="login-status-item" title="Wi-Fi" aria-label="Wi-Fi">
+        <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 18.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5zm0-4.2c1.9 0 3.6.7 4.9 1.9l-1.4 1.4A5.1 5.1 0 0 0 12 16.3c-1.4 0-2.6.5-3.5 1.3L7.1 16.2A7.1 7.1 0 0 1 12 14.3zm0-4.3c3.1 0 5.9 1.2 8 3.2l-1.4 1.4A9.4 9.4 0 0 0 12 12c-2.5 0-4.8 1-6.6 2.6L4 13.2A11.6 11.6 0 0 1 12 10z"/></svg>
+      </span>
+      <span class="login-status-item" title="Control Center" aria-label="Control Center">
+        <svg viewBox="0 0 24 24" width="14" height="14"><rect x="3" y="4" width="8" height="7" rx="2" fill="currentColor"/><rect x="13" y="4" width="8" height="7" rx="2" fill="currentColor"/><rect x="3" y="13" width="8" height="7" rx="2" fill="currentColor"/><rect x="13" y="13" width="8" height="7" rx="2" fill="currentColor"/></svg>
+      </span>
+    </div>
+    <div class="login-clock-block">
+      <div class="login-date" id="login-date"></div>
+      <div class="login-time" id="login-time"></div>
+    </div>
+    <div class="login-content">
+      <div class="login-avatar" aria-hidden="true">
+        <span>GG</span>
+        <span class="login-avatar-badge" title="Unlocked"></span>
+      </div>
+      <h1 class="login-name">Golden Gate</h1>
+      <form id="login-form" class="login-form" autocomplete="off">
+        <input id="login-password" class="login-input" type="password" placeholder="Enter Password" aria-label="Password" />
+      </form>
+      <p class="login-hint">Press Enter — any password works</p>
+    </div>
+  </div>
+
+  <!-- Desktop -->
+  <div id="desktop" class="desktop hidden" aria-hidden="true" inert>
+    <canvas id="glass-canvas" class="glass-canvas" aria-hidden="true"></canvas>
+    <div class="wallpaper" id="wallpaper" aria-hidden="true">
+      <div class="wallpaper-sky"></div>
+      <div class="wallpaper-bridge"></div>
+      <div class="wallpaper-fog"></div>
+      <div class="wallpaper-water"></div>
+      <div class="wallpaper-glow"></div>
+      <img class="wallpaper-photo" id="wallpaper-photo" src="assets/wallpapers/gg-light.png" alt="" />
+    </div>
+
+    <header class="menubar liquid-glass" id="menubar" role="menubar">
+      <div class="menubar-left">
+        <button class="menu-apple" id="apple-menu-btn" aria-label="Apple menu" aria-haspopup="true">
+          <svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+        </button>
+        <button class="menu-app-name" id="active-app-name">Finder</button>
+        <nav class="menu-items" id="menu-items" aria-label="Application menus">
+          <button>File</button>
+          <button>Edit</button>
+          <button>View</button>
+          <button>Go</button>
+          <button>Window</button>
+          <button>Help</button>
+        </nav>
+      </div>
+      <div class="menubar-right" id="status-area">
+        <button class="status-item" id="spotlight-btn" title="Spotlight" aria-label="Spotlight">
+          <img class="gg-sf" src="assets/sf-symbols/magnifyingglass.png" width="14" height="14" alt="" draggable="false">
+        </button>
+        <button class="status-item" id="control-center-btn" title="Control Center" aria-label="Control Center">
+          <img class="gg-sf" src="assets/sf-symbols/square.grid.2x2.png" width="15" height="15" alt="" draggable="false">
+        </button>
+        <button class="status-item wifi" id="wifi-btn" title="Wi‑Fi" aria-label="Wi-Fi" aria-haspopup="true">
+          <img class="gg-sf" src="assets/sf-symbols/wifi.png" width="15" height="15" alt="" draggable="false">
+        </button>
+        <button class="status-item battery" title="Battery" aria-label="Battery">
+          <img class="gg-sf" src="assets/sf-symbols/battery.100.png" width="18" height="12" alt="" draggable="false">
+          <span id="battery-level">100%</span>
+        </button>
+        <button class="status-item clock" id="menubar-clock" aria-live="polite"></button>
+      </div>
+    </header>
+
+    <div id="apple-menu" class="dropdown-menu liquid-glass hidden" role="menu">
+      <button data-action="about">About This Mac</button>
+      <div class="menu-sep"></div>
+      <button data-action="settings">System Settings…</button>
+      <button data-action="appstore">App Store…</button>
+      <div class="menu-sep"></div>
+      <button data-action="recents" class="menu-item-chevron">Recent Items</button>
+      <div class="menu-sep"></div>
+      <button data-action="force-quit">Force Quit…<span class="gg-kbd">⌥⌘⎋</span></button>
+      <div class="menu-sep"></div>
+      <button data-action="sleep">Sleep</button>
+      <button data-action="restart">Restart…</button>
+      <button data-action="shutdown">Shut Down…</button>
+      <div class="menu-sep"></div>
+      <button data-action="lock">Lock Screen<span class="gg-kbd">⌃⌘Q</span></button>
+      <button data-action="logout">Log Out Golden Gate…<span class="gg-kbd">⇧⌘Q</span></button>
+    </div>
+
+    <div id="wifi-menu" class="dropdown-menu wifi-menu liquid-glass hidden" role="menu" aria-label="Wi-Fi">
+      <div class="wifi-menu-row">
+        <span>Wi‑Fi</span>
+        <button type="button" class="gg-toggle on" id="wifi-toggle" aria-pressed="true" aria-label="Wi-Fi On"></button>
+      </div>
+      <div class="menu-sep"></div>
+      <button type="button" class="wifi-ssid active" data-ssid="GoldenGate-5G">
+        <span class="wifi-ssid-name">GoldenGate-5G</span>
+        <span class="wifi-ssid-meta">Connected</span>
+      </button>
+      <button type="button" class="wifi-ssid" data-ssid="GoldenGate-Guest">
+        <span class="wifi-ssid-name">GoldenGate-Guest</span>
+      </button>
+      <button type="button" class="wifi-ssid" data-ssid="BayBridge-Mesh">
+        <span class="wifi-ssid-name">BayBridge-Mesh</span>
+      </button>
+      <button type="button" class="wifi-ssid" data-ssid="Foghorn-2.4">
+        <span class="wifi-ssid-name">Foghorn-2.4</span>
+      </button>
+      <div class="menu-sep"></div>
+      <button type="button" data-wifi-action="settings">Network Preferences…</button>
+    </div>
+
+    <div id="control-center" class="control-center liquid-glass hidden" aria-hidden="true">
+      <div class="cc-layout" aria-label="Control Center">
+
+        <!-- Location / services attribution pill, as in macOS -->
+        <button type="button" class="cc-services" data-cc-action="services">
+          <svg viewBox="0 0 24 24" width="10" height="10" aria-hidden="true">
+            <path fill="currentColor" d="M21.4 3.6a1 1 0 0 0-1.3-1.3L3.3 9a1 1 0 0 0 .1 1.9l7 2.1 2.1 7a1 1 0 0 0 1.9.1z"/>
+          </svg>
+          System Services
+        </button>
+
+        <!-- Top section: 47% / 6% gap / 47% two-column split -->
+        <section class="cc-top cc-widget" data-cc-widget="network">
+          <div class="cc-columns">
+
+            <!-- Left column: three stacked network tiles -->
+            <div class="cc-net-stack">
+              <button class="cc-tile cc-net active" data-toggle="wifi" type="button" aria-pressed="true">
+                <span class="cc-disc" data-sf="wifi"></span>
+                <span class="cc-copy"><b>Wi‑Fi</b><small data-cc-state="wifi">GoldenGate-5G</small></span>
+              </button>
+              <button class="cc-tile cc-net active" data-toggle="bt" type="button" aria-pressed="true">
+                <span class="cc-disc" data-sf="bluetooth"></span>
+                <span class="cc-copy"><b>Bluetooth</b><small data-cc-state="bt">On</small></span>
+              </button>
+              <button class="cc-tile cc-net active" data-toggle="airdrop" type="button" aria-pressed="true">
+                <span class="cc-disc" data-sf="airdrop"></span>
+                <span class="cc-copy"><b>AirDrop</b><small data-cc-state="airdrop">Contacts Only</small></span>
+              </button>
+            </div>
+
+            <!-- Right column: Now Playing over two square controls -->
+            <div class="cc-right">
+              <section class="cc-tile cc-media cc-widget" data-cc-widget="media">
+                <button type="button" class="cc-media-art" data-cc-open="music" aria-label="Open Music">
+                  <img src="assets/icons/music.webp" alt="" />
+                </button>
+                <div class="cc-media-copy">
+                  <b data-cc-state="nowplaying">Not Playing</b>
+                  <small data-cc-state="nowartist">Music</small>
+                </div>
+                <div class="cc-media-transport" aria-label="Playback controls">
+                  <button type="button" data-cc-media="prev" aria-label="Previous" data-sf="backward.fill"></button>
+                  <button type="button" data-cc-media="play" aria-label="Play" data-sf="play.fill"></button>
+                  <button type="button" data-cc-media="next" aria-label="Next" data-sf="forward.fill"></button>
+                </div>
+              </section>
+              <div class="cc-right-squares">
+                <button class="cc-tile cc-square" data-toggle="focus" type="button" aria-pressed="false" title="Focus" aria-label="Focus">
+                  <span class="cc-disc" data-sf="moon.fill"></span>
+                </button>
+                <button class="cc-tile cc-square" data-cc-action="screen" type="button" title="Screen Mirroring" aria-label="Screen Mirroring">
+                  <span class="cc-disc" data-sf="rectangle.on.rectangle"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom row of the top section: two squares + wide Do Not Disturb -->
+          <div class="cc-util-row">
+            <button class="cc-tile cc-util" data-cc-action="dark" type="button" title="Dark Mode" aria-label="Dark Mode">
+              <span class="cc-disc" data-sf="circle.lefthalf.fill"></span>
+            </button>
+            <button class="cc-tile cc-util" data-cc-action="record" type="button" title="Screen Recording" aria-label="Screen Recording">
+              <span class="cc-disc" data-sf="screen.record"></span>
+            </button>
+            <button class="cc-tile cc-dnd" data-toggle="focus" type="button" aria-pressed="false">
+              <span class="cc-disc cc-disc-lg" data-sf="moon.fill"></span>
+              <span class="cc-copy"><b>Do Not<br />Disturb</b><small data-cc-state="focus">Off</small></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Display -->
+        <section class="cc-tile cc-slider cc-widget" data-cc-widget="display">
+          <label class="cc-slider-label" for="brightness">Display</label>
+          <div class="cc-track-wrap">
+            <span class="cc-track-icon" data-sf="sun.min"></span>
+            <input type="range" id="brightness" min="20" max="100" value="92" aria-label="Display brightness" />
+            <span class="cc-track-icon cc-track-icon-lg" data-sf="sun.max.fill"></span>
+          </div>
+        </section>
+
+        <!-- Sound -->
+        <section class="cc-tile cc-slider cc-widget" data-cc-widget="sound">
+          <label class="cc-slider-label" for="volume">Sound</label>
+          <div class="cc-track-wrap cc-track-sound">
+            <span class="cc-track-icon" data-sf="speaker.fill"></span>
+            <input type="range" id="volume" min="0" max="100" value="55" aria-label="Sound volume" />
+            <span class="cc-track-icon cc-track-icon-lg" data-sf="speaker.3.fill"></span>
+            <button type="button" class="cc-output" data-cc-action="output" aria-label="Sound output" data-sf="airplayaudio"></button>
+          </div>
+        </section>
+
+        <!-- Liquid Glass -->
+        <section class="cc-tile cc-slider cc-widget" data-cc-widget="glass">
+          <label class="cc-slider-label" for="glass-intensity">Liquid Glass</label>
+          <div class="cc-track-wrap">
+            <span class="cc-track-icon" data-sf="circle.lefthalf.fill"></span>
+            <input type="range" id="glass-intensity" min="0" max="100" value="42" aria-label="Liquid Glass intensity" />
+            <span class="cc-track-icon cc-track-icon-lg" data-sf="sparkles"></span>
+          </div>
+        </section>
+
+        <!-- Stage Manager -->
+        <section class="cc-tile cc-stage cc-widget" data-cc-widget="stage">
+          <span class="cc-disc" data-sf="stage.manager"></span>
+          <span class="cc-copy"><b>Stage Manager</b><small data-cc-state="stage">Off</small></span>
+          <button type="button" class="gg-toggle" data-toggle="stage" aria-pressed="false" aria-label="Stage Manager Off"></button>
+        </section>
+
+        <footer class="cc-foot">
+          <button type="button" class="cc-edit" data-cc-edit>Edit Controls</button>
+          <span class="cc-edit-hint">Choose a module to show or hide</span>
+        </footer>
+      </div>
+    </div>
+
+    <main class="desktop-surface" id="desktop-surface">
+      <aside id="desktop-widgets" class="desktop-widgets" aria-label="Desktop widgets"></aside>
+      <div class="desktop-icons" id="desktop-icons">
+        <button class="desk-icon" data-app="finder" data-kind="folder" data-path="/Users/golden-gate/Desktop" title="Tahoe Trip">
+          <img class="gg-file-icon is-folder" src="assets/icons/system/folder.png" alt="" />
+          <span>Tahoe Trip</span>
+        </button>
+        <button class="desk-icon" data-app="textedit" data-kind="file" data-path="/Users/golden-gate/Desktop/Welcome.txt" title="Welcome.txt">
+          <img class="gg-file-icon is-doc" src="assets/icons/system/doc-text.svg" alt="" />
+          <span>Welcome.txt</span>
+        </button>
+      </div>
+      <div id="windows-root" class="windows-root"></div>
+    </main>
+
+    <div id="spotlight" class="spotlight hidden" aria-hidden="true">
+      <div class="spotlight-stage">
+        <div class="spotlight-row">
+          <div class="spotlight-panel liquid-glass" id="spotlight-panel">
+            <div class="spotlight-search">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              <input id="spotlight-input" type="search" placeholder="Spotlight Search" autocomplete="off" />
+            </div>
+            <div id="spotlight-results" class="spotlight-results"></div>
+          </div>
+          <div class="spotlight-actions" aria-label="Spotlight actions">
+            <button type="button" class="spot-action liquid-glass" data-spot-action="appstore" title="App Store">
+              <img src="assets/icons/spotlight/spot-appstore.png" alt="" />
+            </button>
+            <button type="button" class="spot-action liquid-glass" data-spot-action="folder" title="Applications">
+              <img src="assets/icons/spotlight/spot-folder.png" alt="" />
+            </button>
+            <button type="button" class="spot-action liquid-glass" data-spot-action="shortcuts" title="Shortcuts">
+              <img src="assets/icons/spotlight/spot-shortcuts.png" alt="" />
+            </button>
+            <button type="button" class="spot-action liquid-glass" data-spot-action="files" title="Documents">
+              <img src="assets/icons/spotlight/spot-files.png" alt="" />
+            </button>
+          </div>
+        </div>
+        <div id="spotlight-folder" class="spotlight-folder liquid-glass hidden" aria-hidden="true">
+          <div class="spotlight-folder-head">
+            <button type="button" class="spotlight-folder-back" id="spotlight-folder-back" aria-label="Back">‹</button>
+            <span id="spotlight-folder-title">Applications</span>
+          </div>
+          <div id="spotlight-folder-grid" class="spotlight-folder-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="notification-center" class="notification-center" aria-live="polite"></div>
+
+    <footer class="dock-wrap" id="dock-wrap">
+      <nav class="dock liquid-glass" id="dock" aria-label="Dock">
+        <!-- populated by JS -->
+      </nav>
+    </footer>
+
+    <div id="siri-orb" class="siri-orb hidden" aria-hidden="true">
+      <div class="siri-glow"></div>
+      <div class="siri-core"></div>
+      <p class="siri-prompt">Ask Siri AI anything…</p>
+      <div class="siri-chip liquid-glass">
+        <input id="siri-input" type="text" placeholder="Type or talk" />
+        <button id="siri-send">Ask</button>
+      </div>
+      <div id="siri-reply" class="siri-reply liquid-glass hidden"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast liquid-glass hidden" role="status"></div>
+
+  <script type="module" src="js/main.js?v=liq-glass-22"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# The desktop is static files plus a small stdlib-only Python server, so the
+# build only needs an interpreter — no install or build phase.
+providers = ["python"]
+
+[phases.setup]
+nixPkgs = ["python311"]
+
+[start]
+cmd = "python server.py"

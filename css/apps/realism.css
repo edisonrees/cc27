@@ -1,0 +1,387 @@
+/* Full-screen Launchpad overlay — Sonoma refs */
+.launchpad-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 170;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% 0%, rgba(0, 0, 0, 0.22), transparent 55%),
+    rgba(6, 10, 18, 0.38);
+  backdrop-filter: blur(64px) saturate(160%);
+  -webkit-backdrop-filter: blur(64px) saturate(160%);
+  animation: lp-fade-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: auto;
+}
+.launchpad-overlay.hidden { display: none !important; }
+.launchpad-overlay.closing {
+  animation: lp-fade-out 0.22s ease forwards;
+}
+.launchpad-stage {
+  flex: 1;
+  min-height: 0;
+  padding: calc(var(--menubar-h) + 8px) 0 calc(var(--dock-h) + 10px);
+  animation: lp-zoom-in 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.launchpad-overlay .gg-launchpad,
+.launchpad-overlay .gg-app {
+  background: transparent !important;
+  height: 100%;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.launchpad-overlay .gg-launchpad::before {
+  display: none;
+}
+
+/* Search pill — frosted capsule, icon + “Search” clustered toward center */
+.launchpad-overlay .gg-launchpad-search-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-top: 18px;
+  flex-shrink: 0;
+}
+.launchpad-overlay .gg-lp-search-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: min(248px, 64vw);
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+.launchpad-overlay .gg-lp-search-pill:focus-within {
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 0 3px rgba(255, 255, 255, 0.1);
+}
+.launchpad-overlay .gg-launchpad-search-wrap .gg-lp-search-icon {
+  position: static;
+  left: auto;
+  transform: none;
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-right: 5px;
+  color: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+.launchpad-overlay .gg-launchpad-search-wrap .gg-lp-search-icon svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+.launchpad-overlay .gg-launchpad-search-wrap .gg-input {
+  width: 4.6em;
+  max-width: 58%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: #fff;
+  caret-color: #fff;
+}
+.launchpad-overlay .gg-launchpad-search-wrap .gg-input:hover,
+.launchpad-overlay .gg-launchpad-search-wrap .gg-input:focus {
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+.launchpad-overlay .gg-launchpad-search-wrap .gg-input::placeholder {
+  color: rgba(255, 255, 255, 0.55);
+  opacity: 1;
+}
+.launchpad-overlay .gg-lp-search-pill.is-typing {
+  justify-content: flex-start;
+  padding: 0 12px;
+}
+.launchpad-overlay .gg-lp-search-pill.is-typing .gg-input {
+  width: 100%;
+  max-width: none;
+  flex: 1;
+}
+
+/* 7×5 grid density */
+.launchpad-overlay .gg-launchpad-pages {
+  flex: 1;
+  min-height: 0;
+}
+.launchpad-overlay .gg-launchpad-page {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 6px 10px;
+  padding: 4px 72px 8px;
+  align-content: start;
+  justify-items: center;
+}
+.launchpad-overlay .gg-launchpad-app {
+  --gg-lp-icon-size: 72px;
+  width: calc(var(--gg-lp-icon-size) + 12px);
+  min-width: calc(var(--gg-lp-icon-size) + 12px);
+  max-width: calc(var(--gg-lp-icon-size) + 12px);
+  height: calc(var(--gg-lp-icon-size) + 12px);
+  min-height: calc(var(--gg-lp-icon-size) + 12px);
+  flex: 0 0 calc(var(--gg-lp-icon-size) + 12px);
+  font-size: 11px;
+  color: #fff;
+  gap: 0;
+  padding: 6px;
+  border-radius: 20px;
+  background: transparent;
+  overflow: visible;
+}
+.launchpad-overlay .gg-launchpad-app:hover {
+  background: transparent;
+}
+.launchpad-overlay .gg-launchpad-app { position:relative; isolation:isolate; }
+.launchpad-overlay .gg-launchpad-app::before { content:""; position:absolute; z-index:-1; inset:0; border-radius:inherit; opacity:0; transition:opacity .12s ease; background:rgba(255,255,255,.14); box-shadow:none; }
+.launchpad-overlay .gg-launchpad-app:hover::before,.launchpad-overlay .gg-launchpad-app:focus-visible::before { opacity:1; }
+.launchpad-overlay .gg-launchpad-app.is-focused {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Raster squircles — alpha already in PNG; no CSS mask */
+.launchpad-overlay .gg-launchpad-app .icon {
+  width: var(--gg-lp-icon-size);
+  height: var(--gg-lp-icon-size);
+  border-radius: 0;
+  overflow: visible;
+  box-shadow: none;
+  background: transparent;
+}
+.launchpad-overlay .gg-launchpad-app .icon img {
+  width: var(--gg-lp-icon-size);
+  height: var(--gg-lp-icon-size);
+  border-radius: 0;
+  object-fit: contain;
+  filter: none;
+}
+.launchpad-overlay .gg-launchpad-app .name {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  width: 110px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  max-width: 100px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 6px rgba(0, 0, 0, 0.35);
+}
+
+/* Folder tile — frosted squircle hosting mini icons */
+.launchpad-overlay .gg-launchpad-folder .icon {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2px;
+  padding: 9px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.15);
+  box-shadow: none;
+  overflow: hidden;
+}
+.launchpad-overlay .gg-launchpad-folder .icon img {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: contain;
+  filter: none;
+}
+.launchpad-overlay .gg-launchpad-folder-grid {
+  grid-template-columns: repeat(3, minmax(72px, 88px));
+  gap: 14px 16px;
+}
+.launchpad-overlay .gg-launchpad-dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 2px 0 6px;
+  flex-shrink: 0;
+}
+.launchpad-overlay .gg-launchpad-dots button {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.32);
+  padding: 0;
+  border: 0;
+}
+.launchpad-overlay .gg-launchpad-dots button.active {
+  background: #fff;
+  transform: none;
+}
+.launchpad-overlay .gg-launchpad-empty {
+  color: rgba(255, 255, 255, 0.72);
+}
+.launchpad-overlay .gg-launchpad-folder-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 10, 18, 0.32);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+}
+.launchpad-overlay .gg-launchpad-folder-sheet {
+  background: rgba(225, 227, 232, 0.36);
+  transform-origin: center center;
+}
+
+@media (max-width: 1100px) {
+  .launchpad-overlay .gg-launchpad-page {
+    padding: 4px 40px 8px;
+  }
+  .launchpad-overlay .gg-launchpad-app {
+    --gg-lp-icon-size: 64px;
+  }
+}
+@media (max-width: 720px) {
+  .launchpad-overlay .gg-launchpad-page {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 4px 16px 8px;
+  }
+}
+
+@keyframes lp-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes lp-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes lp-zoom-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Density clamp — kill marketing-poster type in apps */
+.gg-app,
+.window-body {
+  font-size: 12px;
+  line-height: 1.28;
+}
+.gg-app .gg-title,
+.window-body h1,
+.window-body h2.gg-title {
+  font-size: 15px !important;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.gg-app h2 { font-size: 14px !important; }
+.gg-app h3 { font-size: 12px !important; }
+.gg-app p,
+.gg-app .gg-muted,
+.gg-card {
+  font-size: 12px;
+}
+.gg-toolbar {
+  min-height: 38px !important;
+  padding: 4px 8px !important;
+  gap: 6px !important;
+}
+.gg-btn {
+  min-height: 24px !important;
+  padding: 0 8px !important;
+  font-size: 12px !important;
+  border-radius: 6px !important;
+}
+.gg-input,
+.gg-select {
+  min-height: 24px !important;
+  font-size: 12px !important;
+  padding: 3px 8px !important;
+}
+.gg-sidebar {
+  width: 200px !important;
+  flex-basis: 200px !important;
+  padding: 8px 6px !important;
+  font-size: 12px;
+}
+.gg-list-item {
+  padding: 5px 8px !important;
+  border-radius: 6px !important;
+  font-size: 12px;
+}
+.gg-card {
+  padding: 10px !important;
+  border-radius: 10px !important;
+}
+
+/* Menubar dropdowns that do real work */
+.menu-items button.active-menu {
+  background: var(--accent);
+  color: #fff;
+  border-radius: 4px;
+}
+.app-menu-panel {
+  position: absolute;
+  top: calc(var(--menubar-h) + 2px);
+  left: 72px;
+  z-index: 320;
+  min-width: 210px;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  animation: gg-pop 0.14s var(--ease-spring);
+}
+.app-menu-panel button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: left;
+}
+.app-menu-panel button:hover {
+  background: var(--accent);
+  color: #fff;
+}
+.app-menu-panel .sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
+.app-menu-panel .gg-kbd {
+  opacity: 0.65;
+}
+
+/* Finder realism — Ventura density */
+.gg-finder, .gg-finder * { font-size: 12px; }
+.gg-finder .gg-finder-toolbar,
+.gg-finder [data-toolbar],
+.gg-finder .gg-toolbar { min-height: 36px !important; }
+.gg-finder .gg-sidebar,
+.gg-finder aside.gg-sidebar,
+.gg-finder [data-sidebar] { width: 168px !important; flex-basis: 168px !important; }
+.gg-finder .sidebar-item,
+.gg-finder .gg-list-item { padding: 3px 8px !important; font-size: 12px !important; }
+.gg-finder .finder-file .fi,
+.gg-finder [data-icon] { width: 64px !important; height: 64px !important; font-size: 24px !important; }
+.gg-finder .gg-title { display:none; } /* title lives in window chrome */
+
+/* Kill leftover giant type from suite styles */
+.gg-temp, .gg-weather-hero .gg-temp { font-size: 42px !important; font-weight: 200; }

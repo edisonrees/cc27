@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 120" width="96" height="120">
+  <defs>
+    <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f3f4f7"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e6e8ee"/>
+      <stop offset="100%" stop-color="#c9ccd6"/>
+    </linearGradient>
+    <filter id="sh" x="-25%" y="-15%" width="150%" height="140%">
+      <feDropShadow dx="0" dy="1.6" stdDeviation="2.2" flood-color="#1b2740" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <g filter="url(#sh)">
+    <path fill="url(#pg)" stroke="rgba(60,66,84,.16)" stroke-width="1"
+          d="M8 6a5 5 0 0 1 5-5h44l31 31v82a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5z"/>
+    <path fill="url(#fold)" d="M57 1l31 31H62a5 5 0 0 1-5-5z"/>
+  </g>
+  <rect x="18" y="58" width="60" height="34" rx="7" fill="#ff453a"/><text x="48" y="82" font-family="Helvetica,Arial,sans-serif" font-size="21" font-weight="700" fill="#fff" text-anchor="middle">PDF</text>
+</svg>
