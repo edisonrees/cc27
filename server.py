@@ -1,10 +1,11 @@
 """Static server for Golden Gate OS.
 
-Serves the desktop, relays the Terminal's Bash runner, and proxies the handful
-of third-party endpoints the apps read from. The proxy exists because Yahoo
+Serves the desktop, relays the Terminal's Bash runner, and proxies third-party
+endpoints the apps read from. The /api/fetch proxy exists because Yahoo
 Finance, the iTunes Search API and the sample audio hosts send no
 Access-Control-Allow-Origin header, so the browser refuses the response even
-though the request succeeds.
+though the request succeeds. Safari additionally uses /api/browse as an
+internal page relay.
 
 Runs locally on 127.0.0.1:8080 and on a platform such as Railway via $PORT.
 """
@@ -13,9 +14,11 @@ import base64
 import json
 import os
 import shutil
+import socket
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from ipaddress import ip_address
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urljoin, urlparse
 from urllib.request import Request, urlopen
 
 PORT = int(os.environ.get("PORT", "8080"))
@@ -59,6 +62,123 @@ BROWSER_UA = (
 )
 
 MAX_COMMAND_BYTES = 16384
+MAX_BROWSE_HTML_BYTES = 4 * 1024 * 1024
+HOP_BY_HOP_HEADERS = {
+    "connection",
+    "keep-alive",
+    "proxy-authenticate",
+    "proxy-authorization",
+    "te",
+    "trailer",
+    "transfer-encoding",
+    "upgrade",
+}
+BLOCKED_BROWSE_HOSTNAMES = {
+    "localhost",
+    "127.0.0.1",
+    "::1",
+    "0.0.0.0",
+    "host.docker.internal",
+    "metadata.google.internal",
+}
+BLOCKED_BROWSE_SUFFIXES = (".local", ".internal")
+
+
+def _is_private_or_blocked_host(hostname):
+    if not hostname:
+        return True
+    host = hostname.strip(".").lower()
+    if host in BLOCKED_BROWSE_HOSTNAMES or host.endswith(BLOCKED_BROWSE_SUFFIXES):
+        return True
+    try:
+        ip = ip_address(host)
+        return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified
+    except ValueError:
+        return False
+
+
+def _browse_url(url):
+    return f"/api/browse?url={quote(url, safe='')}"
+
+
+def _absolutize_url(value, base):
+    return urljoin(base, value)
+
+
+def _rewrite_browser_html(html, target):
+    relay_script = f"""
+<script>
+(() => {{
+  const BASE_URL = {json.dumps(target)};
+  const RELAY_PREFIX = "/api/browse?url=";
+  const DIRECT = /^(data:|blob:|javascript:|mailto:|tel:|#)/i;
+  function toRelay(raw) {{
+    if (!raw) return raw;
+    const value = String(raw).trim();
+    if (value.startsWith(RELAY_PREFIX)) return value;
+    if (!value || DIRECT.test(value)) return value;
+    let resolved;
+    try {{
+      resolved = new URL(value, BASE_URL).href;
+    }} catch {{
+      return value;
+    }}
+    if (!/^https?:/i.test(resolved)) return value;
+    if (resolved.startsWith(location.origin + RELAY_PREFIX)) return resolved.slice(location.origin.length);
+    return RELAY_PREFIX + encodeURIComponent(resolved);
+  }}
+
+  const oldFetch = window.fetch;
+  window.fetch = function(input, init) {{
+    if (typeof input === "string") return oldFetch.call(this, toRelay(input), init);
+    if (input instanceof Request) return oldFetch.call(this, new Request(toRelay(input.url), input), init);
+    if (input && typeof input.url === "string") return oldFetch.call(this, toRelay(input.url), init);
+    return oldFetch.call(this, input, init);
+  }};
+
+  const oldOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function(method, url, ...rest) {{
+    return oldOpen.call(this, method, toRelay(url), ...rest);
+  }};
+
+  document.addEventListener("click", (event) => {{
+    const link = event.target.closest("a[href]");
+    if (!link) return;
+    const href = link.getAttribute("href");
+    const relayed = toRelay(href);
+    if (!relayed || relayed === href) return;
+    event.preventDefault();
+    if (link.target === "_blank") window.open(relayed, "_blank", "noopener");
+    else window.location.href = relayed;
+  }});
+
+  document.addEventListener("submit", (event) => {{
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const action = form.getAttribute("action") || BASE_URL;
+    const relayed = toRelay(action);
+    if (relayed) form.setAttribute("action", relayed);
+  }});
+}})();
+</script>
+"""
+    head_close = html.lower().find("</head>")
+    base_tag = f'<base href="{target}">'
+    if head_close >= 0:
+        return f"{html[:head_close]}{base_tag}{relay_script}{html[head_close:]}"
+    return f"<head>{base_tag}{relay_script}</head>{html}"
+
+
+def _charset_from_content_type(content_type):
+    if not content_type:
+        return "utf-8"
+    for part in content_type.split(";")[1:]:
+        name, sep, value = part.strip().partition("=")
+        if sep and name.lower() == "charset":
+            charset = value.strip().strip("'\"")
+            if charset:
+                return charset
+    return "utf-8"
 
 
 class AppHandler(SimpleHTTPRequestHandler):
@@ -83,6 +203,9 @@ class AppHandler(SimpleHTTPRequestHandler):
     # ------------------------------------------------------------------ verbs
 
     def do_GET(self):
+        if self.path.startswith("/api/browse"):
+            self._browse()
+            return
         if self.path.startswith("/api/fetch"):
             self._proxy()
             return
@@ -152,6 +275,97 @@ class AppHandler(SimpleHTTPRequestHandler):
             self._json(502, {"error": f"Remote runner unavailable: {error}"})
 
     # ------------------------------------------------------------------ proxy
+
+    def _browse(self):
+        target = (parse_qs(urlparse(self.path).query).get("url") or [""])[0]
+        parsed = urlparse(target)
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            self._json(400, {"error": "A valid http(s) target URL is required"})
+            return
+        if _is_private_or_blocked_host(parsed.hostname):
+            self._json(403, {"error": f"Blocked host: {parsed.hostname}"})
+            return
+
+        upstream_headers = {
+            "User-Agent": self.headers.get("User-Agent", BROWSER_UA),
+            "Accept": self.headers.get("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"),
+            "Accept-Language": self.headers.get("Accept-Language", "en-US,en;q=0.7"),
+            # Ask for identity so HTML can be rewritten without a decompression pass.
+            "Accept-Encoding": "identity",
+        }
+        if self.headers.get("Range"):
+            upstream_headers["Range"] = self.headers["Range"]
+
+        upstream_request = Request(target, headers=upstream_headers)
+        try:
+            with urlopen(upstream_request, timeout=25) as upstream:
+                status = upstream.status
+                content_type = upstream.headers.get("Content-Type", "")
+                is_html = "text/html" in content_type.lower()
+
+                if is_html:
+                    raw = upstream.read(MAX_BROWSE_HTML_BYTES + 1)
+                    if len(raw) > MAX_BROWSE_HTML_BYTES:
+                        self._json(502, {"error": "Upstream HTML response is too large"})
+                        return
+                    charset = _charset_from_content_type(content_type)
+                    try:
+                        decoded = raw.decode(charset, "replace")
+                    except LookupError:
+                        decoded = raw.decode("utf-8", "replace")
+                    rewritten = _rewrite_browser_html(decoded, target).encode("utf-8")
+                    self.send_response(status)
+                    for name, value in upstream.headers.items():
+                        lname = name.lower()
+                        if lname in HOP_BY_HOP_HEADERS:
+                            continue
+                        if lname in {
+                            "content-length",
+                            "content-encoding",
+                            "x-frame-options",
+                            "frame-options",
+                            "content-security-policy",
+                            "content-security-policy-report-only",
+                        }:
+                            continue
+                        if lname == "location":
+                            value = _browse_url(_absolutize_url(value, target))
+                        self.send_header(name, value)
+                    self.send_header("X-Frame-Options", "SAMEORIGIN")
+                    self.send_header("Referrer-Policy", "no-referrer")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(rewritten)))
+                    super(SimpleHTTPRequestHandler, self).end_headers()
+                    self.wfile.write(rewritten)
+                    return
+
+                self.send_response(status)
+                for name, value in upstream.headers.items():
+                    lname = name.lower()
+                    if lname in HOP_BY_HOP_HEADERS:
+                        continue
+                    if lname in {
+                        "x-frame-options",
+                        "frame-options",
+                        "content-security-policy",
+                        "content-security-policy-report-only",
+                    }:
+                        continue
+                    if lname == "location":
+                        value = _browse_url(_absolutize_url(value, target))
+                    self.send_header(name, value)
+                self.send_header("X-Frame-Options", "SAMEORIGIN")
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                super(SimpleHTTPRequestHandler, self).end_headers()
+                shutil.copyfileobj(upstream, self.wfile)
+        except HTTPError as error:
+            self._json(error.code, {"error": f"Upstream {error.code} for {target}"})
+        except (URLError, TimeoutError, OSError, socket.timeout) as error:
+            self._json(502, {"error": f"Upstream unavailable: {error}"})
 
     def _proxy(self):
         target = (parse_qs(urlparse(self.path).query).get("url") or [""])[0]
