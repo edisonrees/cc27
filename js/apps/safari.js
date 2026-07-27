@@ -232,6 +232,11 @@ const STYLE = `
   z-index: 1;
   scrollbar-width: none;
 }
+.gg-safari-root .gg-safari-drag-strip {
+  flex: 0 0 7px;
+  height: 7px;
+  background: rgba(232, 232, 237, 0.78);
+}
 .gg-safari-root .gg-safari-tabs::-webkit-scrollbar { display: none; }
 .gg-safari-root .gg-safari-tabs.hidden { display: none; }
 .gg-safari-root .gg-safari-tab {
@@ -731,6 +736,7 @@ export function mountSafari(root, api) {
           <button class="gg-icon-btn" data-tab-overview title="Tab Overview" type="button" aria-label="Tab Overview">${ICO.overview}</button>
         </div>
       </div>
+      <div class="gg-safari-drag-strip" data-drag aria-hidden="true"></div>
       <div class="gg-safari-tabs" data-tabs data-drag></div>
       <div class="gg-safari-body">
         <aside class="gg-safari-side hidden" data-sidebar>

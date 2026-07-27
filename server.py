@@ -13,6 +13,7 @@ Runs locally on 127.0.0.1:8080 and on a platform such as Railway via $PORT.
 import base64
 import json
 import os
+import re
 import shutil
 import socket
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -128,6 +129,38 @@ def _rewrite_browser_html(html, target):
     return RELAY_PREFIX + encodeURIComponent(resolved);
   }}
 
+  function rewriteAttr(el, attr) {{
+    const raw = el.getAttribute(attr);
+    if (!raw) return;
+    const relayed = toRelay(raw);
+    if (relayed && relayed !== raw) el.setAttribute(attr, relayed);
+  }}
+
+  function rewriteNode(el) {{
+    if (!(el instanceof Element)) return;
+    ["src", "href", "action", "poster"].forEach((attr) => rewriteAttr(el, attr));
+    if (el.hasAttribute("srcset")) {{
+      const next = el
+        .getAttribute("srcset")
+        .split(",")
+        .map((part) => {{
+          const p = part.trim();
+          if (!p) return p;
+          const pieces = p.split(/\\s+/);
+          pieces[0] = toRelay(pieces[0]);
+          return pieces.join(" ");
+        }})
+        .join(", ");
+      el.setAttribute("srcset", next);
+    }}
+  }}
+
+  function rewriteTree(root) {{
+    if (!root) return;
+    if (root instanceof Element) rewriteNode(root);
+    root.querySelectorAll?.("*").forEach(rewriteNode);
+  }}
+
   const oldFetch = window.fetch;
   window.fetch = function(input, init) {{
     if (typeof input === "string") return oldFetch.call(this, toRelay(input), init);
@@ -159,14 +192,71 @@ def _rewrite_browser_html(html, target):
     const relayed = toRelay(action);
     if (relayed) form.setAttribute("action", relayed);
   }});
+
+  rewriteTree(document.documentElement);
+  const mo = new MutationObserver((entries) => {{
+    for (const entry of entries) {{
+      if (entry.type === "attributes") rewriteNode(entry.target);
+      for (const node of entry.addedNodes) rewriteTree(node);
+    }}
+  }});
+  mo.observe(document.documentElement, {{
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["src", "href", "action", "poster", "srcset"],
+  }});
 }})();
 </script>
 """
-    head_close = html.lower().find("</head>")
-    base_tag = f'<base href="{target}">'
-    if head_close >= 0:
-        return f"{html[:head_close]}{base_tag}{relay_script}{html[head_close:]}"
-    return f"<head>{base_tag}{relay_script}</head>{html}"
+    def relay_attr(match):
+        attr = match.group(1)
+        quote_char = match.group(2)
+        raw = match.group(3).strip()
+        if not raw:
+            return match.group(0)
+        if raw.startswith("/api/browse?url="):
+            return match.group(0)
+        if re.match(r"^(data:|blob:|javascript:|mailto:|tel:|#)", raw, re.IGNORECASE):
+            return match.group(0)
+        try:
+            resolved = urljoin(target, raw)
+        except ValueError:
+            return match.group(0)
+        if not resolved.lower().startswith(("http://", "https://")):
+            return match.group(0)
+        return f'{attr}={quote_char}{_browse_url(resolved)}{quote_char}'
+
+    html = re.sub(r"""(href|src|action|poster)\s*=\s*(["'])(.*?)\2""", relay_attr, html, flags=re.IGNORECASE | re.DOTALL)
+
+    def relay_srcset(match):
+        quote_char = match.group(1)
+        raw = match.group(2)
+        parts = [segment.strip() for segment in raw.split(",")]
+        rewritten = []
+        for part in parts:
+            if not part:
+                continue
+            bits = re.split(r"\s+", part, maxsplit=1)
+            url_part = bits[0]
+            descriptor = bits[1] if len(bits) > 1 else ""
+            if re.match(r"^(data:|blob:|javascript:|mailto:|tel:|#)", url_part, re.IGNORECASE):
+                next_url = url_part
+            else:
+                resolved = urljoin(target, url_part)
+                next_url = _browse_url(resolved) if resolved.lower().startswith(("http://", "https://")) else url_part
+            rewritten.append(f"{next_url} {descriptor}".strip())
+        return f'srcset={quote_char}{", ".join(rewritten)}{quote_char}'
+
+    html = re.sub(r"""srcset\s*=\s*(["'])(.*?)\1""", relay_srcset, html, flags=re.IGNORECASE | re.DOTALL)
+
+    lower = html.lower()
+    head_open = lower.find("<head")
+    if head_open >= 0:
+        head_end = html.find(">", head_open)
+        if head_end >= 0:
+            return f"{html[:head_end + 1]}{relay_script}{html[head_end + 1:]}"
+    return f"<head>{relay_script}</head>{html}"
 
 
 def _charset_from_content_type(content_type):
