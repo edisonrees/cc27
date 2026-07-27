@@ -903,12 +903,9 @@ export function mountSafari(root, api) {
 
   function renderFrame(tab) {
     const token = tab.loadToken;
-    // A normal iframe is rejected by most sites through X-Frame-Options or
-    // CSP. Load through the same CORS-safe relay used by Stocks: it gives the
-    // frame a relay origin, preserves browsing isolation, and lets ordinary
-    // public pages render instead of immediately falling into the dead-end
-    // "can’t be displayed" card.
-    const frameUrl = `https://corsproxy.io/?${encodeURIComponent(tab.url)}`;
+    // Frame through our own backend relay so Railway deploys do not depend on
+    // external proxies and pages still render inside Safari.
+    const frameUrl = `/api/browse?url=${encodeURIComponent(tab.url)}`;
     content.innerHTML = `<iframe class="gg-safari-frame" data-frame sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" src="${esc(frameUrl)}"></iframe>`;
     const frame = content.querySelector("[data-frame]");
     let settled = false;

@@ -65,3 +65,6 @@ OpenStreetMap). Those hosts send no CORS headers, so `server.py` exposes
 `/api/fetch?url=…` which fetches them server-side. It enforces a host
 allow-list and forwards `Range` requests, so it can never act as an open relay
 and audio still seeks.
+
+Safari also uses an internal relay (`/api/browse?url=…`) so embedded web pages
+work on Railway without relying on external proxy services.
